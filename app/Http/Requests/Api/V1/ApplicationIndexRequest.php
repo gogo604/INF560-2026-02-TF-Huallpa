@@ -19,6 +19,12 @@ class ApplicationIndexRequest extends FormRequest
                 'string',
                 'in:pending,reviewing,accepted,rejected',
             ],
+            'q' => ['sometimes', 'string', 'max:255'],
+            'sort' => [
+                'sometimes',
+                'string',
+                'in:applied_at,-applied_at,status,-status',
+            ],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];

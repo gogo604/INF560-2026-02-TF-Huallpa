@@ -7,7 +7,6 @@ use App\Http\Requests\Api\V1\ApplicationStoreRequest;
 use App\Http\Requests\Api\V1\ApplicationUpdateRequest;
 use App\Http\Resources\Api\V1\ApplicationResource;
 use App\Models\Application;
-use Illuminate\Http\Request;
 use App\Services\ApplicationService;
 use App\Http\Requests\Api\V1\ApplicationIndexRequest;
 
@@ -42,8 +41,28 @@ class ApplicationController extends Controller
             $query->where('status', $request->validated('status'));
         }
 
+            // Buscar por nombre del estudiante, oferta o carta de presentación.
+        if ($request->validated('q')) {
+            $search = $request->validated('q');
+
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('user', function ($userQuery) use ($search) {
+                    $userQuery->where('name', 'ILIKE', "%{$search}%");
+                })
+                ->orWhereHas('jobOffer', function ($offerQuery) use ($search) {
+                    $offerQuery->where('title', 'ILIKE', "%{$search}%");
+                })
+                ->orWhere('cover_letter', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Ordenar por campos permitidos.
+        $sort = $request->validated('sort', '-applied_at');
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $column = ltrim($sort, '-');
+
         $applications = $query
-            ->latest('applied_at')
+            ->orderBy($column, $direction)
             ->paginate($request->validated('per_page', 10))
             ->withQueryString();
 

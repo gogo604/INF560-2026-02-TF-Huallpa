@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Models\JobOffer;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class JobOfferUpdateRequest extends FormRequest
 {
@@ -44,7 +46,7 @@ class JobOfferUpdateRequest extends FormRequest
                 'sometimes',
                 'required',
                 'string',
-                'max:100',
+                'in:full_time,part_time,internship,contract',
             ],
 
             'salary_min' => [
@@ -59,7 +61,6 @@ class JobOfferUpdateRequest extends FormRequest
                 'nullable',
                 'numeric',
                 'min:0',
-                'gte:salary_min',
             ],
 
             'application_deadline' => [
@@ -73,6 +74,42 @@ class JobOfferUpdateRequest extends FormRequest
                 'sometimes',
                 'in:draft,published,closed',
             ],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if (
+                    $validator->errors()->has('salary_min') ||
+                    $validator->errors()->has('salary_max')
+                ) {
+                    return;
+                }
+
+                $jobOffer = JobOffer::find(
+                    $this->route('job_offer')
+                );
+
+                $salaryMin = $this->input(
+                    'salary_min',
+                    $jobOffer->salary_min
+                );
+
+                $salaryMax = $this->input(
+                    'salary_max',
+                    $jobOffer->salary_max
+                );
+
+                if (
+                    $salaryMin !== null &&
+                    $salaryMax !== null &&
+                    (float)$salaryMax < (float)$salaryMin
+                ) {
+                    $validator->errors()->add('salary_max', 'El salario máximo no puede ser menor que el salario mínimo.');
+                }
+            },
         ];
     }
 }

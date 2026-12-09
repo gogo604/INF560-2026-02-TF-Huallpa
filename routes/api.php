@@ -14,7 +14,8 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('/register', [AuthController::class, 'register']);
         Route::post('/login', [AuthController::class, 'login'])
-            ->middleware('throttle:5,1');    });
+            ->middleware('throttle:5,1');
+        });
 
     // Rutas protegidas.
     Route::middleware('auth:sanctum')->group(function () {
@@ -30,6 +31,11 @@ Route::prefix('v1')->group(function () {
 
         // Gestión de ofertas laborales.
         Route::apiResource('job-offers', JobOfferController::class);
+
+        Route::get(
+            'job-offers/{jobOffer}/applications',
+            [JobOfferController::class, 'applications']
+        );
 
         // Gestión de postulaciones.
         Route::apiResource('applications', ApplicationController::class);

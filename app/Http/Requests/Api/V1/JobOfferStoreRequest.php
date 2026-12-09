@@ -25,7 +25,11 @@ class JobOfferStoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'location' => ['required', 'string', 'max:255'],
-            'employment_type' => ['required', 'string', 'max:100'],
+            'employment_type' => [
+                'required',
+                'string',
+                'in:full_time,part_time,internship,contract',
+            ],
             'salary_min' => ['nullable', 'numeric', 'min:0'],
             'salary_max' => ['nullable', 'numeric', 'min:0', 'gte:salary_min'],
             'application_deadline' => ['nullable', 'date', 'after_or_equal:today'],

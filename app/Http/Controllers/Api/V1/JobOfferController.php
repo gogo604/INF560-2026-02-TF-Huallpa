@@ -9,15 +9,19 @@ use App\Http\Resources\Api\V1\JobOfferResource;
 use App\Models\JobOffer;
 use Illuminate\Http\Request;
 use App\Services\JobOfferService;
+use App\Http\Resources\Api\V1\ApplicationResource;
+use App\Http\Requests\Api\V1\JobOfferIndexRequest;
 
 class JobOfferController extends Controller
 {
     /**
      * Mostrar las ofertas laborales.
      */
-    public function index(Request $request)
+    public function index(JobOfferIndexRequest $request)
     {
         $this->authorize('viewAny', JobOffer::class);
+
+        $filters = $request->validated();
 
         $query = JobOffer::with(['company', 'category', 'skills']);
 
@@ -39,22 +43,22 @@ class JobOfferController extends Controller
 
         // Filtrar por categoría.
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $query->where('category_id', $filters['category_id']);
         }
 
         // Filtrar por ubicación.
         if ($request->filled('location')) {
-            $query->where('location', 'ILIKE', '%' . $request->location . '%');
+            $query->where('location', 'ILIKE', '%' . $filters['location'] . '%');
         }
 
         // Filtrar por tipo de empleo.
         if ($request->filled('employment_type')) {
-            $query->where('employment_type', $request->employment_type);
+            $query->where('employment_type', $filters['employment_type']);
         }
 
         // Buscar por título, descripción o ubicación.
         if ($request->filled('q')) {
-            $search = $request->q;
+            $search = $filters['q'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'ILIKE', "%{$search}%")
@@ -64,23 +68,15 @@ class JobOfferController extends Controller
         }
 
         // Ordenar mediante campos permitidos.
-        $allowedSorts = [
-            'created_at',
-            'title',
-            'salary_min',
-            'salary_max',
-            'application_deadline',
-        ];
-
-        $sort = $request->input('sort', '-created_at');
+        $sort = $filters['sort'] ?? '-created_at';
         $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
         $column = ltrim($sort, '-');
 
-        if (in_array($column, $allowedSorts, true)) {
-            $query->orderBy($column, $direction);
-        }
+        $query->orderBy($column, $direction);
 
-        $jobOffers = $query->paginate(10)->withQueryString();
+        $jobOffers = $query
+            ->paginate($filters['per_page'] ?? 10)
+            ->withQueryString();
 
         return JobOfferResource::collection($jobOffers);
     }
@@ -154,5 +150,27 @@ class JobOfferController extends Controller
         $jobOffer->delete();
 
         return response()->noContent();
+    }
+
+    /**
+    * Mostrar las postulaciones de una oferta laboral.
+    */
+
+    public function applications(Request $request, JobOffer $jobOffer)
+    {
+        abort_unless(
+            $request->user()->hasRole(['administrador', 'empresa']),
+            403
+        );
+
+        $this->authorize('view', $jobOffer);
+
+        $applications = $jobOffer->applications()
+            ->with(['user', 'jobOffer.company'])
+            ->latest('applied_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        return ApplicationResource::collection($applications);
     }
 }
