@@ -1,58 +1,225 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# UniEmpleo — API REST
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST para una bolsa de trabajo universitaria. Permite gestionar empresas, categorías, ofertas laborales, postulaciones y habilidades, con autenticación mediante tokens y autorización basada en roles.
 
-## About Laravel
+## Tecnologías utilizadas
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Framework:** Laravel 13
+- **Lenguaje:** PHP 8.5
+- **Base de datos:** PostgreSQL
+- **Autenticación:** Laravel Sanctum
+- **Autorización:** Spatie Laravel Permission
+- **ORM:** Eloquent
+- **Pruebas:** Pest
+- **Control de versiones:** Git y GitHub
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Roles del sistema
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Rol | Descripción |
+|---|---|
+| Administrador | Gestiona y supervisa los recursos del sistema. |
+| Empresa | Gestiona su perfil empresarial y sus ofertas laborales. |
+| Estudiante | Consulta ofertas y realiza postulaciones. |
 
-## Learning Laravel
+## Modelo entidad-relación
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+El sistema cuenta con seis entidades principales: users, companies, categories, job_offers, applications y skills.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```mermaid
+erDiagram
+    USERS ||--o| COMPANIES : tiene
+    USERS ||--o{ APPLICATIONS : realiza
+    COMPANIES ||--o{ JOB_OFFERS : publica
+    CATEGORIES ||--o{ JOB_OFFERS : clasifica
+    JOB_OFFERS ||--o{ APPLICATIONS : recibe
+    JOB_OFFERS ||--o{ JOB_SKILL : requiere
+    SKILLS ||--o{ JOB_SKILL : pertenece
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+    USERS {
+        bigint id PK
+        string name
+        string email
+        string phone
+    }
 
-## Agentic Development
+    COMPANIES {
+        bigint id PK
+        bigint user_id FK
+        string name
+        string nit
+    }
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+    CATEGORIES {
+        bigint id PK
+        string name
+        string slug
+    }
 
-```bash
-composer require laravel/boost --dev
+    JOB_OFFERS {
+        bigint id PK
+        bigint company_id FK
+        bigint category_id FK
+        string title
+        string status
+    }
 
-php artisan boost:install
+    APPLICATIONS {
+        bigint id PK
+        bigint user_id FK
+        bigint job_offer_id FK
+        string status
+    }
+
+    SKILLS {
+        bigint id PK
+        string name
+        string slug
+    }
+
+    JOB_SKILL {
+        bigint job_offer_id FK
+        bigint skill_id FK
+        boolean is_required
+        string required_level
+    }
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+La relación entre ofertas laborales y habilidades es de muchos a muchos. La tabla intermedia `job_skill` almacena información adicional sobre cada habilidad requerida.
 
-## Contributing
+## Endpoints de la API
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Todos los endpoints utilizan el prefijo `/api/v1`.
 
-## Code of Conduct
+### Autenticación
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Método | Endpoint | Descripción |
+|---|---|---|
+| POST | `/auth/register` | Registrar usuario |
+| POST | `/auth/login` | Iniciar sesión |
+| POST | `/auth/logout` | Cerrar sesión |
+| GET | `/me` | Consultar usuario autenticado |
 
-## Security Vulnerabilities
+### Empresas
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/companies` | Listar empresas |
+| POST | `/companies` | Crear empresa |
+| GET | `/companies/{company}` | Consultar empresa |
+| PUT/PATCH | `/companies/{company}` | Actualizar empresa |
+| DELETE | `/companies/{company}` | Eliminar empresa |
 
-## License
+### Categorías
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/categories` | Listar categorías |
+| POST | `/categories` | Crear categoría |
+| GET | `/categories/{category}` | Consultar categoría |
+| PUT/PATCH | `/categories/{category}` | Actualizar categoría |
+| DELETE | `/categories/{category}` | Eliminar categoría |
+
+### Ofertas laborales
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/job-offers` | Listar ofertas |
+| POST | `/job-offers` | Crear oferta |
+| GET | `/job-offers/{job_offer}` | Consultar oferta |
+| PUT/PATCH | `/job-offers/{job_offer}` | Actualizar oferta |
+| DELETE | `/job-offers/{job_offer}` | Eliminar oferta |
+| GET | `/job-offers/{jobOffer}/applications` | Consultar postulaciones de una oferta |
+
+### Postulaciones
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/applications` | Listar postulaciones |
+| POST | `/applications` | Crear postulación |
+| GET | `/applications/{application}` | Consultar postulación |
+| PUT/PATCH | `/applications/{application}` | Actualizar postulación |
+| DELETE | `/applications/{application}` | Eliminar postulación |
+
+### Estadísticas
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/statistics` | Consultar estadísticas |
+
+## Características
+
+- Autenticación mediante tokens de Laravel Sanctum.
+- Control de acceso mediante roles, permisos y Policies.
+- Validación de datos mediante Form Requests.
+- Respuestas estructuradas mediante API Resources.
+- Operaciones CRUD para los recursos principales.
+- Búsqueda, filtros, ordenamiento y paginación.
+- Relaciones entre modelos mediante Eloquent ORM.
+- Separación de lógica de negocio mediante servicios.
+- Eliminación lógica mediante Soft Deletes.
+
+## Instalación y configuración
+
+### 1. Clonar el repositorio
+
+```bash
+git clone URL_DEL_REPOSITORIO
+cd UniEmpleo
+```
+
+### 2. Instalar dependencias
+
+```bash
+composer install
+```
+
+### 3. Configurar el entorno
+
+```bash
+copy .env.example .env
+php artisan key:generate
+```
+
+Configurar en el archivo `.env` los datos de conexión a PostgreSQL.
+
+### 4. Ejecutar migraciones y seeders
+
+```bash
+php artisan migrate --seed
+```
+
+### 5. Iniciar el servidor
+
+```bash
+php artisan serve
+```
+
+La API estará disponible en:
+
+`http://127.0.0.1:8000/api/v1`
+
+## Usuarios de prueba
+
+Registrar aquí las cuentas reales utilizadas para las demostraciones:
+
+| Rol | Correo electrónico | Contraseña |
+|---|---|---|
+| Administrador | Completar | Completar |
+| Empresa | Completar | Completar |
+| Estudiante | Completar | Completar |
+
+
+## Pruebas
+
+Para ejecutar las pruebas automatizadas:
+
+```bash
+php artisan test
+```
+
+## Autor
+
+- **Estudiante:** Jhojan Ander Huallpa Tarqui.
+- **Asignatura:** INF560.
+- **Proyecto:** Trabajo Final — API REST con Laravel 13.
+- **Gestión:** 02/2026.
